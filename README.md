@@ -1,4 +1,4 @@
-# Magpie KernelSU
+# Magpie KernelSU v1.0.1
 
 > 上游：[yetone/magpie 中文 README](https://github.com/yetone/magpie/blob/v0.1.6738/README.zh-CN.md) · [英文 README](https://github.com/yetone/magpie/blob/v0.1.6738/README.md) · [上游项目](https://github.com/yetone/magpie)
 
