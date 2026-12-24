@@ -6,7 +6,7 @@
 
 ## 下载与安装
 
-1. 在 [Releases](https://github.com/Cokelce/magpie-kernelsu/releases) 下载 `Magpie-KSU-v1.0.1-final.zip`，不要刷 GitHub 自动生成的 Source code 压缩包。源码仓库不含核心二进制。
+1. 在 [Releases](https://github.com/Cokelce/magpie-kernelsu/releases) 下载 `Magpie-KSU-v1.0.1.zip`，不要刷 GitHub 自动生成的 Source code 压缩包。源码仓库不含核心二进制。
 2. 需要已授权的 KernelSU、ARM64、KernelSU BusyBox（含 flock）、支持降权运行的 su 和 Android toybox nc。先私下备份下表中的数据与配置。
 3. KernelSU → 模块 → 从本地安装，选择 ZIP，成功后重启。等待系统启动完成，再点模块的「操作」或「执行」，选择可信浏览器。
 4. 进入「供应商」添加自己的 API 或授权账号，获取模型并测试。可在「路由组」中组合多个模型。模块不提供账号、密钥或免费额度。
