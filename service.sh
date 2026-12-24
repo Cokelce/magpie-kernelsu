@@ -13,7 +13,62 @@ chmod 711 "$base" || exit 1
 exec 9>"$base/service.lock" || exit 1
 bb=/data/adb/ksu/bin/busybox
 [ -x "$bb" ] || exit 1
-"$bb" flock -n 9 || exit 0
+# Hot module replacement can leave the previous supervisor on an unlinked script.
+generation=$(stat -Lc '%d:%i' "$MODDIR/service.sh") || exit 1
+current() {
+  [ ! -e "$MODDIR/disable" ] && [ ! -e "$MODDIR/remove" ] &&
+  [ "$(stat -Lc '%d:%i' "$MODDIR/service.sh" 2>/dev/null)" = "$generation" ]
+}
+old_instance() {
+  [ "$(readlink /proc/$child/exe)" = "$base/core-6738/magpie" ] || return 1
+  [ "$(awk '/^PPid:/{print $2}' /proc/$child/status)" = "$parent" ] || return 1
+  [ "$(readlink /proc/$parent/exe)" = "$(readlink -f "$bb")" ] || return 1
+  [ "$(awk '/^Uid:/{print $2}' /proc/$parent/status)" = 0 ] || return 1
+  stale=no locked=no
+  for fd in /proc/$parent/fd/*; do
+    case "$(readlink "$fd")" in
+      "$MODDIR/service.sh (deleted)") stale=yes;;
+      "$base/service.lock")
+        if grep -q '^lock:.*FLOCK.*WRITE' "/proc/$parent/fdinfo/${fd##*/}"; then locked=yes; fi;;
+    esac
+  done
+  [ "$stale:$locked" = yes:yes ]
+}
+idle() {
+  connections=$(/system/bin/ss -tn 2>/dev/null) || return 1
+  ! printf '%s\n' "$connections" | grep -Eq 'ESTAB.*:3425[[:space:]]'
+}
+current || exit 0
+if ! "$bb" flock -n 9; then
+  # Serialize contenders. Keep the service lock intact throughout.
+  exec 8>"$base/handoff.lock" || exit 1
+  "$bb" flock -n 8 || exit 0
+  found=no
+  for child in $(pidof magpie); do
+    parent=$(awk '/^PPid:/{print $2}' /proc/$child/status 2>/dev/null)
+    case "$parent" in ''|0|1|*[!0-9]*) continue;; esac
+    if old_instance; then found=yes; break; fi
+  done
+  [ "$found" = yes ] || exit 0
+  left=120
+  while ! idle; do
+    current || exit 0
+    [ "$left" -gt 0 ] || { echo 'Magpie busy: reboot to finish upgrade.' >&2; exit 1; }
+    left=$((left-1)); sleep 5
+  done
+  current && old_instance && idle || exit 0
+  kill -TERM "$parent" || exit 1
+  if [ "$(readlink /proc/$child/exe)" = "$base/core-6738/magpie" ]; then
+    kill -TERM "$child" 2>/dev/null || :
+  fi
+  left=45
+  while [ "$(readlink /proc/$child/exe 2>/dev/null)" = "$base/core-6738/magpie" ] || ! "$bb" flock -n 9; do
+    [ "$left" -gt 0 ] || { echo 'Magpie lock still held; reboot required.' >&2; exit 1; }
+    left=$((left-1)); sleep 1
+  done
+  exec 8>&-
+  current || exit 0
+fi
 if [ ! -s "$base/web.key" ]; then
   k=$(od -An -N 16 -tx1 /dev/urandom | tr -d '[:space:]')
   [ "${#k}" = 32 ] || exit 1
@@ -94,7 +149,7 @@ base=$MODDIR
 cd "$base" || exit 1
 rotate_check || exit 1
 owner=$$
-log_watch 9>&- &
+(exec 9>&-; log_watch) &
 watch=$!
 trap 'kill "$watch" 2>/dev/null || :' EXIT
 trap 'exit 1' INT TERM

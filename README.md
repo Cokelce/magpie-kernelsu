@@ -1,4 +1,4 @@
-# Magpie KernelSU v1.1.1
+# Magpie KernelSU v1.1.2
 
 > 上游：[yetone/magpie 中文 README](https://github.com/yetone/magpie/blob/v0.1.6738/README.zh-CN.md) · [英文 README](https://github.com/yetone/magpie/blob/v0.1.6738/README.md) · [上游项目](https://github.com/yetone/magpie)
 
@@ -51,6 +51,7 @@ LOG_BACKUP_KB=256       # 1–1024 KiB
 
 ## 更新与排错
 
+- 热更新：KernelSU 应用新文件并启动新版脚本时，若旧脚本已删除且仍持锁，等待默认 API 端口空闲后交接。持续连接最多等待约 10 分钟；未能识别旧实例、连接一直占用或管理器没有启动新脚本时，请完整重启手机。仅刷入待生效目录不会立即切换。WebUI 版本以实际核心为准。
 - 自动包内置的核心版本见 Release 标签。核心可通过 Magpie 自身更新，通常无需重新打包模块。目录名和 KernelSU 版本号不代表实际核心版本，请在「关于」中查看。模块脚本升级则需刷入新的模块包。
 - 无法打开时检查 run.log、端口占用、Root 授权及依赖。模块以 Android shell UID 运行，非普通应用沙箱。不要同时启动其他 Magpie 实例。
 - 卸载前先禁用模块并重启。卸载会移除模块内日志和配置，但 `/data/local/magpie_ksu/` 内的账号等数据会保留。转让设备前请自行妥善清理。
