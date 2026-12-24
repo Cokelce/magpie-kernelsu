@@ -1,4 +1,4 @@
-# Magpie KernelSU v1.0.1
+# Magpie KernelSU v1.1.0
 
 > 上游：[yetone/magpie 中文 README](https://github.com/yetone/magpie/blob/v0.1.6738/README.zh-CN.md) · [英文 README](https://github.com/yetone/magpie/blob/v0.1.6738/README.md) · [上游项目](https://github.com/yetone/magpie)
 
@@ -6,7 +6,7 @@
 
 ## 下载与安装
 
-1. 在 [Releases](https://github.com/Cokelce/magpie-kernelsu/releases) 下载 `Magpie-KSU-v1.0.1.zip`，不要刷 GitHub 自动生成的 Source code 压缩包。源码仓库不含核心二进制。
+1. 在 [Releases](https://github.com/Cokelce/magpie-kernelsu/releases) 下载最新版本的 `Magpie-KSU-*.zip`，不要刷 GitHub 自动生成的 Source code 压缩包。源码仓库不含核心二进制。
 2. 需要已授权的 KernelSU、ARM64、KernelSU BusyBox（含 flock）、支持降权运行的 su 和 Android toybox nc。先私下备份下表中的数据与配置。
 3. KernelSU → 模块 → 从本地安装，选择 ZIP，成功后重启。等待系统启动完成，再点模块的「操作」或「执行」，选择可信浏览器。
 4. 进入「供应商」添加自己的 API 或授权账号，获取模型并测试。可在「路由组」中组合多个模型。模块不提供账号、密钥或免费额度。
@@ -51,10 +51,14 @@ LOG_BACKUP_KB=256       # 1–1024 KiB
 
 ## 更新与排错
 
-- 内置基准核心为 [v0.1.6738](https://github.com/yetone/magpie/releases/tag/v0.1.6738)。核心可通过 Magpie 自身更新，通常无需重新打包模块。目录名和 KernelSU 版本号不代表实际核心版本，请在「关于」中查看。模块脚本升级则需刷入新的模块包。
+- 自动包内置的核心版本见 Release 标签。核心可通过 Magpie 自身更新，通常无需重新打包模块。目录名和 KernelSU 版本号不代表实际核心版本，请在「关于」中查看。模块脚本升级则需刷入新的模块包。
 - 无法打开时检查 run.log、端口占用、Root 授权及依赖。模块以 Android shell UID 运行，非普通应用沙箱。不要同时启动其他 Magpie 实例。
 - 卸载前先禁用模块并重启。卸载会移除模块内日志和配置，但 `/data/local/magpie_ksu/` 内的账号等数据会保留。转让设备前请自行妥善清理。
 
-## 校验
+## 尝鲜版更新与校验
 
-v1.0.1 安装包 SHA-256：`aa1c1ff9da180e98d5cc886d3c0853ac30d4e7f83230b7fc9c9c76d5f09f9061`。如需自行打包，下载上游对应版本的 `magpie-cli-android-arm64`，校验摘要与 `customize.sh` 一致后命名为 `magpie`，将它与仓库的四个脚本、module.prop、log.conf、README.md、LICENSE.magpie 一并放在 ZIP 根目录。不要包含 `.git` 或运行数据。
+GitHub Actions 每小时第 17 分钟检查上游 `every` 通道（可能延迟），只打包检查时最新的版本。模块版本和核心版本分开，示例标签 `v1.1.0-core.0.1.7476`。自动包不代表经过逐版实机测试。GitHub 公开仓库长期无提交时，定时任务可能被暂停，可在 Actions 中重新启用。
+
+首次启动先释放内置核心，未设置过的设备尝试开启每小时自动检查和下载，断网仍可启动；已有核心不覆盖，已有设置不重置。可在 Magpie 中改回稳定通道。模块不会自动刷入手机。
+
+运行 `python3 build.py` 可本地打包（需 Python 3.10+、curl、sh）。只使用上游 Android ARM64 二进制，不编译上游源码。核对官方更新清单和 GitHub 资产 SHA-256、架构及许可后生成 ZIP。请以对应 Release 的摘要校验下载文件。

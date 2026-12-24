@@ -50,6 +50,14 @@ if [ ! -e "$slot/magpie" ]; then
   digest=$(sha256sum "$MODDIR/magpie") || exit 1
   [ "${digest%% *}" = f48cb5810953f8f1ffac3b4e0c54eeaa665d3114917dc7a48ac278b2f354ae4c ] || exit 1
   seed || exit 1
+  # Only initialize the updater on a fresh device, never reset user preferences.
+  if [ ! -e "$base/home/.config/magpie/settings.json" ]; then
+    "$bb" timeout 25 /system/bin/su -G 3003 2000 -c '
+      export HOME=/data/local/magpie_ksu/home TMPDIR=/data/local/magpie_ksu/home
+      cd "$HOME" && /data/local/magpie_ksu/core-6738/magpie update channel every &&
+      /data/local/magpie_ksu/core-6738/magpie update auto on download 1h
+    ' 9>&- || echo 'Updater setup failed; keeping bundled core.'
+  fi
 fi
 [ -f "$slot/magpie" ] && [ -x "$slot/magpie" ] || exit 1
 cd "$base" || exit 1

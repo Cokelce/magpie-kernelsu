@@ -1,0 +1,25 @@
+name: Magpie Every
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/every.yml', 'build.py', 'module.prop', '*.sh', 'log.conf']
+permissions:
+  contents: write
+concurrency:
+  group: magpie-every
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.repository == 'Cokelce/magpie-kernelsu' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 build.py --publish
+        env:
+          GH_TOKEN: ${{ github.token }}
