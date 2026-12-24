@@ -1,6 +1,6 @@
 id=magpie_ksu
 name=Magpie KernelSU
-version=v1.1.0
-versionCode=1100000
+version=v1.1.1
+versionCode=201006738
 author=Eta local build (Magpie by yetone)
 description=webui:3430;API:3425

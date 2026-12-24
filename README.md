@@ -1,4 +1,4 @@
-# Magpie KernelSU v1.1.0
+# Magpie KernelSU v1.1.1
 
 > 上游：[yetone/magpie 中文 README](https://github.com/yetone/magpie/blob/v0.1.6738/README.zh-CN.md) · [英文 README](https://github.com/yetone/magpie/blob/v0.1.6738/README.md) · [上游项目](https://github.com/yetone/magpie)
 
@@ -59,6 +59,6 @@ LOG_BACKUP_KB=256       # 1–1024 KiB
 
 GitHub Actions 每小时第 17 分钟检查上游 `every` 通道（可能延迟），只打包检查时最新的版本。模块版本和核心版本分开，示例标签 `v1.1.0-core.0.1.7476`。自动包不代表经过逐版实机测试。GitHub 公开仓库长期无提交时，定时任务可能被暂停，可在 Actions 中重新启用。
 
-首次启动先释放内置核心，未设置过的设备尝试开启每小时自动检查和下载，断网仍可启动；已有核心不覆盖，已有设置不重置。可在 Magpie 中改回稳定通道。模块不会自动刷入手机。
+首次安装使用内置核心，未设置过的设备尝试开启每小时自动检查和下载。覆盖安装并重启后，按数字比较版本：旧核心更新，同版校验，较新版保留。替换前核对 SHA-256 和版本，原文件保留为 `core-6738/magpie.previous`。检查超时或无法识别版本时保留原文件；不会重置已有更新偏好。WebUI 仍可能提示比打包时更新的版本。模块不会自动刷入手机。
 
 运行 `python3 build.py` 可本地打包（需 Python 3.10+、curl、sh）。只使用上游 Android ARM64 二进制，不编译上游源码。核对官方更新清单和 GitHub 资产 SHA-256、架构及许可后生成 ZIP。请以对应 Release 的摘要校验下载文件。

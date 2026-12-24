@@ -35,21 +35,49 @@ if [ ! -d "$slot" ]; then
   mkdir "$slot" || exit 1
   chown 2000:3003 "$slot" || exit 1
 fi
-seed() {
-  # Read only the bundled core as root. Write the mutable slot as shell.
-  /system/bin/su -G 3003 2000 -c '
-    umask 077
-    cd /data/local/magpie_ksu/core-6738 || exit 1
-    next=$(mktemp ./bundle.XXXXXX) || exit 1
-    dd of="$next" bs=1048576 2>/dev/null || exit 1
-    chmod 700 "$next" || exit 1
-    mv -f "$next" magpie
-  ' < "$MODDIR/magpie"
-}
-if [ ! -e "$slot/magpie" ]; then
-  digest=$(sha256sum "$MODDIR/magpie") || exit 1
-  [ "${digest%% *}" = f48cb5810953f8f1ffac3b4e0c54eeaa665d3114917dc7a48ac278b2f354ae4c ] || exit 1
-  seed || exit 1
+fresh=no
+[ -e "$slot/magpie" ] || fresh=yes
+export MP_DIGEST=f48cb5810953f8f1ffac3b4e0c54eeaa665d3114917dc7a48ac278b2f354ae4c
+export MP_VERSION=0.1.6738
+# The bundled executable is stdin; never run either executable as root.
+if ! /system/bin/su -G 3003 2000 -c '
+  set -eu
+  umask 077
+  export HOME=/data/local/magpie_ksu/home TMPDIR=/data/local/magpie_ksu/home
+  cd /data/local/magpie_ksu/core-6738
+  [ ! -L magpie ] || exit 1
+  probe() { /system/bin/timeout 12 "$1" --version </dev/null 2>/dev/null; }
+  if [ -f magpie ] && [ -x magpie ]; then
+    if old=$(probe ./magpie); then
+      old=${old#magpie }
+      echo "$old" | grep -Eq "^[0-9]+[.][0-9]+[.][0-9]+$" || exit 1
+      if [ "$old" = "$MP_VERSION" ]; then
+        sum=$(sha256sum magpie)
+        [ "${sum%% *}" != "$MP_DIGEST" ] || exit 0
+      else
+        highest=$(printf "%s\n" "$old" "$MP_VERSION" | /system/bin/toybox sort -V | tail -n 1)
+        [ "$highest" = "$MP_VERSION" ] || exit 0
+      fi
+    else
+      case $? in 126|127|132|139) :;; *) exit 1;; esac
+    fi
+  fi
+  tmp=$(mktemp ./bundle.XXXXXX)
+  trap "rm -f -- $tmp" EXIT
+  dd of="$tmp" bs=1048576 2>/dev/null
+  sum=$(sha256sum "$tmp")
+  [ "${sum%% *}" = "$MP_DIGEST" ]
+  chmod 700 "$tmp"
+  [ "$(probe "$tmp")" = "magpie $MP_VERSION" ]
+  if [ -f magpie ]; then
+    ln -f magpie ./previous.new && mv -f ./previous.new ./magpie.previous || exit 1
+  fi
+  mv -f "$tmp" magpie
+' 9>&- < "$MODDIR/magpie"; then
+  echo 'Core check failed; original file retained.' >&2
+fi
+unset MP_VERSION MP_DIGEST
+if [ "$fresh" = yes ] && [ -x "$slot/magpie" ]; then
   # Only initialize the updater on a fresh device, never reset user preferences.
   if [ ! -e "$base/home/.config/magpie/settings.json" ]; then
     "$bb" timeout 25 /system/bin/su -G 3003 2000 -c '

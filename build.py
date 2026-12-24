@@ -19,12 +19,13 @@ publish = sys.argv[1:] == ['--publish']
 info = json.loads(fetch('https://usemagpie.ai/api/latest?channel=every'))
 v = info['version']
 check(ver(v) >= ver('0.1.6738'))
-tag = 'v1.1.0-core.' + v
+prefix = 'v1.1.1-core.'
+tag = prefix + v
 if publish:
     check(os.environ.get('GITHUB_REPOSITORY') == repo)
     releases = json.loads(run('gh','api',f'repos/{repo}/releases?per_page=100'))
     for r in releases:
-        if not r['draft'] and r['tag_name'].startswith('v1.1.0-core.') and ver(r['tag_name'][12:]) >= ver(v):
+        if not r['draft'] and r['tag_name'].startswith(prefix) and ver(r['tag_name'][len(prefix):]) >= ver(v):
             print('Already published',r['tag_name']); sys.exit(0)
 meta = json.loads(fetch(f'https://api.github.com/repos/yetone/magpie-releases/releases/tags/v{v}'))
 check(meta['tag_name']=='v'+v and not meta['draft'])
@@ -38,13 +39,16 @@ check(license_data==Path('LICENSE.magpie').read_bytes())
 core = Path(sys.argv[1]).read_bytes() if not publish and len(sys.argv)==2 else fetch(url)
 check(len(core)==a['size'] and sha(core)==d and core[:6]==b'\x7fELF\x02\x01' and core[18:20]==b'\xb7\0')
 major,minor,patch = ver(v)
-check(major<20 and minor<100 and patch<1000000)
-code = 100000000 + major*100000000 + minor*1000000 + patch
+check(major<19 and minor<100 and patch<1000000)
+code = 200000000 + major*100000000 + minor*1000000 + patch
 files = {'magpie':core}
 for name in ['module.prop','action.sh','customize.sh','logrotate.sh','service.sh','README.md','LICENSE.magpie','log.conf']:
     b=Path(name).read_bytes()
     if name in ('service.sh','customize.sh'):
         check(b.count(base.encode())==1); b=b.replace(base.encode(),d.encode())
+    if name=='service.sh':
+        check(b.count(b'export MP_VERSION=0.1.6738')==1)
+        b=b.replace(b'export MP_VERSION=0.1.6738',b'export MP_VERSION='+v.encode())
     if name.endswith('.sh'): subprocess.run(['sh','-n'],input=b,check=True)
     if name=='module.prop':
         b=re.sub(rb'(?m)^versionCode=.*$',f'versionCode={code}'.encode(),b)
@@ -59,5 +63,5 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
 with zipfile.ZipFile(out) as z: check(z.testzip() is None and all(z.read(n)==b for n,b in files.items()))
 digest=sha(Path(out).read_bytes()); print(out,digest)
 if publish:
-    run('gh','release','create',tag,out,'-R',repo,'--target',os.environ['GITHUB_SHA'],'--title','Magpie KernelSU v1.1.0',
+    run('gh','release','create',tag,out,'-R',repo,'--target',os.environ['GITHUB_SHA'],'--title','Magpie KernelSU v1.1.1',
         '--notes',f'尝鲜通道 every · 内置 Magpie {v} · Android ARM64。自动打包，未逐版实机验证。请下载模块 ZIP。\n\nSHA-256: `{digest}`')
