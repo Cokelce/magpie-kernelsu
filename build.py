@@ -87,5 +87,5 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
 with zipfile.ZipFile(out) as z: check(z.testzip() is None and all(z.read(n)==b for n,b in files.items()))
 digest=sha(Path(out).read_bytes()); print(out,digest)
 if publish:
-    run('gh','release','create',tag,out,'-R',repo,'--target',os.environ['GITHUB_SHA'],'--title','Magpie KernelSU v1.1.2',
-        '--notes',f'尝鲜通道 every · 内置 Magpie {v} · Android ARM64。自动打包，未逐版实机验证。请下载模块 ZIP。\n\nSHA-256: `{digest}`')
+    run('gh','release','create',tag,out,'-R',repo,'--target',os.environ['GITHUB_SHA'],'--title',f'Magpie KernelSU v1.1.2 · Core {v}',
+        '--notes',f'模块脚本版本：v1.1.2\n内置 Magpie 核心：{v}\n\n尝鲜通道 every 自动打包，未逐版实机验证。请下载模块 ZIP。\n\nSHA-256: `{digest}`')
