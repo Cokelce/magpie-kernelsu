@@ -1,13 +1,33 @@
-import hashlib, json, os, re, subprocess, sys, zipfile
+import hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.request, zipfile
 from pathlib import Path
 
 repo = 'Cokelce/magpie-kernelsu'
+
+class UpstreamNotReady(Exception):
+    pass
 asset = 'magpie-cli-android-arm64'
 base = 'f48cb5810953f8f1ffac3b4e0c54eeaa665d3114917dc7a48ac278b2f354ae4c'
 def run(*cmd):
     return subprocess.check_output(cmd)
 def fetch(url):
     return run('curl','--proto','=https','-fsSL','--retry','2','--max-time','300',url)
+def github_json(url, attempts=4):
+    delay = 0
+    for attempt in range(attempts):
+        if delay: time.sleep(delay)
+        try:
+            req = urllib.request.Request(url, headers={'Accept':'application/vnd.github+json','User-Agent':'magpie-kernelsu-builder'})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                if r.status == 200:
+                    return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 404, 429, 500, 502, 503, 504):
+                raise
+            retry = e.headers.get('Retry-After')
+            delay = min(int(retry) if retry and retry.isdigit() else (30 if attempt == 0 else 60 * (attempt + 1)), 300)
+        except (urllib.error.URLError, TimeoutError):
+            delay = min(30 * (attempt + 1), 300)
+    raise UpstreamNotReady(url)
 def sha(b): return hashlib.sha256(b).hexdigest()
 def ver(v):
     if not re.fullmatch(r'[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}',v): raise ValueError(v)
@@ -27,7 +47,11 @@ if publish:
     for r in releases:
         if not r['draft'] and r['tag_name'].startswith(prefix) and ver(r['tag_name'][len(prefix):]) >= ver(v):
             print('Already published',r['tag_name']); sys.exit(0)
-meta = json.loads(fetch(f'https://api.github.com/repos/yetone/magpie-releases/releases/tags/v{v}'))
+try:
+    meta = github_json(f'https://api.github.com/repos/yetone/magpie-releases/releases/tags/v{v}')
+except UpstreamNotReady:
+    print(f'Upstream release v{v} is not ready yet; skip this run and retry next schedule')
+    sys.exit(0)
 check(meta['tag_name']=='v'+v and not meta['draft'])
 a, = [a for a in meta['assets'] if a['name']==asset]
 d = info['assets'][asset]['sha256']
